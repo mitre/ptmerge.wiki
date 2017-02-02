@@ -1,4 +1,11 @@
-The ptmerge service is exposed as a RESTful API. All communication with the ptmerge service is done through this API using the routes described below:
+The ptmerge service is exposed as a RESTful API. All communication with the ptmerge service is done through the following API routes:
+
+* [Start a New Merge](#post-merge)
+* [Resolve a Merge Conflict](#post-mergemerge_idresolveconflict_id)
+* [Abort a Merge](#post-mergemerge_idabort)
+* [Get the Current State of a Merge](#get-mergemerge_id)
+
+***
 
 ## POST /merge
 
