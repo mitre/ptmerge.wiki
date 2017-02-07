@@ -3,7 +3,11 @@ The ptmerge service is exposed as a RESTful API. All communication with the ptme
 * [Start a New Merge](#post-merge)
 * [Resolve a Merge Conflict](#post-mergemerge_idresolveconflict_id)
 * [Abort a Merge](#post-mergemerge_idabort)
-* [Get the Current State of a Merge](#get-mergemerge_id)
+* [Get Info on All Merge Sessions](#get-merge)
+* [Get Info on a Specific Merge Session](#get-mergemerge_id)
+* [Get A Merge's Target Bundle](#get-mergemerge_idtarget)
+* [Get A Merge's Outstanding Conflicts](#get-mergemerge_idconflicts)
+* [Get A Merge's Resolved Conflicts](#get-mergemerge_idresolved)
 
 ***
 
@@ -11,15 +15,15 @@ The ptmerge service is exposed as a RESTful API. All communication with the ptme
 
 Initiates a new merge session. Fully qualified URLs to two FHIR bundles must be provided as query parameters:
 
-* `source1` - The fully qualified URL referencing bundle 1
-* `source2` - The fully qualified URL referencing bundle 2
+* `source1` - The fully qualified URL referencing source bundle 1.
+* `source2` - The fully qualified URL referencing source bundle 2.
 
 During the merge the two source bundles **will not, and should not be modified in any way**. 
 
 ### Request
 
 ```
-POST /merge?source1=http://fhir.example.com/Bundle/12345&source2=http://fhir.example.com/Bundle/67890
+POST /merge?source1=http://fhir.example.com/Bundle/58939a3188a94d1a28634257&source2=http://fhir.example.com/Bundle/58939a3188a94d1a28634206
 ```
 
 The POST body should be empty. Any content in the body will be ignored.
@@ -60,7 +64,7 @@ If a merge succeeds immediately, ptmerge responds with the complete, merged bund
 
 #### `201 Created`: Merge With Conflicts 
 
-If a merge has conflicts, ptmerge responds with a bundle of one or more OperationOutcome resources. Each OperationOutcome describes a single [merge conflict](). A new **merge session** is started and the `merge_id` is returned in the `Location` header. A new "target" bundle is created on the host FHIR server and is populated with merged resources as the merge session progresses. The OperationOutcomes in the response are also created on the host FHIR server.
+If a merge has conflicts, ptmerge responds with a bundle of one or more OperationOutcome resources. Each OperationOutcome describes a single merge conflict. A new **merge session** is started and the `merge_id` is returned in the `Location` header. A new "target" bundle is created on the host FHIR server and is populated with merged resources as the merge session progresses. The OperationOutcomes in the response are also created on the host FHIR server.
 
 ```json
 {
@@ -81,16 +85,16 @@ If a merge has conflicts, ptmerge responds with a bundle of one or more Operatio
           }],
           "text": "Conflict with Encounter start time"
         },
-        "location" : ["Encounter[58939a3188a94d1a28634257].period.start"]
+        "location" : ["period.start"]
       }]
     }
   ]
 }
 ```
 
-## POST /merge/:merge_id/resolve/:conflict_id
+## POST /merge/:merge\_id/resolve/:conflict\_id
 
-Attempts to resolve a merge conflict. The request body _must_ contain the complete resource that resolves the conflict.
+Attempts to resolve a merge conflict. The request body _must_ contain the complete resource that resolves the conflict. To avoid ambiguity a valid request **always resolves the merge conflict.**
 
 `:merge_id` - The ID referring to the current merge session.
 
@@ -99,10 +103,10 @@ Attempts to resolve a merge conflict. The request body _must_ contain the comple
 ### Request
 
 ```
-POST /merge/123abc/resolve/456def
+POST /merge/58939a3188a94d1a28634257/resolve/58939a3188a94d1a28634110
 ```
 
-The POST body must contain the resource that resolves the conflict, in JSON format. For example:
+The POST body must contain the resource that resolves the conflict, in FHIR JSON format. For example:
 
 ```json
 "resource": {
@@ -130,31 +134,34 @@ The POST body must contain the resource that resolves the conflict, in JSON form
 | Status | Description  |
 |:-------|:-------------|
 | `200` | **The conflict resolution request succeeded**. This does not necessarily mean that the conflict was resolved. The response body contains a bundle detailing the outcome of the conflict resolution. |
+| `400` | **Bad request**. This may occur if the specific merge session or merge conflict was already resolved. |
 | `404` | **Not found**. The specified merge session or merge conflict does not exist. |
 | `500` | **An unexpected error occurred**. That's all we know. The current state of the merge session is unknown. |
 
 #### `200 OK`: The Resolution Request Succeeded
 
-There are three possible outcomes in this scenario:
+There are two possible outcomes in this scenario:
 
-1. **The last merge conflict in this session was resolved**. The response body contains the complete, merged bundle.
+1. **The last merge conflict in this session was resolved**. The response body contains the complete, merged bundle as FHIR JSON.
 
 2. **The conflict was resolved, but additional conflicts still exist**. The response body contains the current set of unresolved merge conflicts, as a bundle of OperationOutcomes.
 
-3. **The request was valid, but the conflict was _not_ resolved**. The response body contains the current set of unresolved merge conflicts, as a bundle of OperationOutcomes. This rarely happens, but is possible.
 
-See the examples above for sample response bodies containing a patient bundle or a bundle of OperationOutcomes.
+## POST /merge/:merge\_id/abort
 
-## POST /merge/:merge_id/abort
-
-Terminates an in-progress merge session.
+Terminates an in-progress merge session. **This operation cannot be undone**.
 
 `:merge_id` - The ID referring to the current merge session.
+
+An abort request also:
+
+1. Deletes all FHIR resources related to the merge.
+2. Deletes any record of the merge session.
 
 ### Request
 
 ```
-POST /merge/123abc/abort
+POST /merge/5a909a318da94d1h28i34236/abort
 ```
 
 The POST body should be empty. Any content in the body will be ignored.
@@ -167,26 +174,179 @@ The POST body should be empty. Any content in the body will be ignored.
 | `404` | **Not found**. The specified merge session does not exist. |
 | `500` | **An unexpected error occurred**. That's all we know. The current state of the merge session is unknown. |
 
-## GET /merge/:merge_id
+## GET /merge
 
-Returns a bundle of the remaining merge conflicts in this merge session.
-
-`:merge_id` - The ID referring to the current merge session.
+Get the metadata for all merge sessions that ptmerge has processed.
 
 ### Request
 
 ```
-GET /merge/abc123
+GET /merge
+```
+
+### Responses
+
+**This route returns custom JSON, not FHIR JSON.**
+
+| Status | Description  |
+|:-------|:-------------|
+| `200` | **The metadata request succeeded**. The response body contains the complete metadata for all known merge sessons. |
+| `500` | **An unexpected error occurred**. That's all we know. |
+
+#### `200 OK`: Valid Request
+
+If the request is valid, ptmerge responds with the JSON metadata for all known merge sessions. For example:
+
+```json
+{
+  "timestamp": "2017-02-07T14:56:56.901890438-05:00",
+  "merges": [
+    {
+      "id": "58939a3188a94d1a28634200",
+      "completed": false,
+      "target": "http://fhir.example.com/Bundle/58939a3188a94d1a28634222",
+      "conflicts": {
+        "58939a3188a94d1a28634277": {
+          "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634277",
+          "resolved": true,
+          "deleted": false
+        },
+        "58939a3188a94d1a28634212": {
+          "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634212",
+          "resolved": false,
+          "deleted": false
+        },
+      }
+    },
+    {
+      "id": "58939a3188a94d1a28634258",
+      "completed": true,
+      "target": "http://fhir.example.com/Bundle/58939a3188a94d1a28634299",
+      "conflicts": {
+        "58939a3188a94d1a28634244": {
+          "url": "",
+          "resolved": true,
+          "deleted": true
+        }
+      }
+    }
+  ]
+}
+```
+
+In this example there are 2 known merge sessions:
+
+1. The first is an in-progress merge session with 2 conflicts, one resolved and one outstanding.
+
+2. The second is a completed merge session that had one conflict. Note that since this second merge is complete, it's conflict OperationOutcome was deleted. The URL pointing to that OperationOutcome is appropriately empty, since that resource no longer exists.
+
+## GET /merge/:merge\_id
+
+Get the metadata for a specific merge session.
+
+`:merge_id` - The ID referring to the specific merge session.
+
+### Request
+
+```
+GET /merge/58939a3188a94d1a28634257
 ```
 
 ### Responses
 
 | Status | Description  |
 |:-------|:-------------|
-| `200` | **The request succeeded**. The response body contains the current set of unresolved merge conflicts, as a bundle of OperationOutcomes. |
+| `200` | **The metadata request succeeded**. The response body contains the metadata for one, specific merge. |
 | `404` | **Not found**. The specified merge session does not exist. |
-| `500` | **An unexpected error occurred**. That's all we know. The current state of the merge session is unknown. |
+| `500` | **An unexpected error occurred**. That's all we know. |
 
-See the examples above for a sample response body containing a bundle of OperationOutcomes.
+#### `200 OK`: Valid Request
+
+If the request is valid, ptmerge responds with the JSON metadata for the merge session. For example:
+
+```json
+{
+  "timestamp": "2017-02-07T14:56:56.901890438-05:00",
+  "merge": {
+    "id": "58939a3188a94d1a28634200",
+    "completed": false,
+    "target": "http://fhir.example.com/Bundle/58939a3188a94d1a28634222",
+    "conflicts": {
+      "58939a3188a94d1a28634277": {
+        "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634277",
+        "resolved": true,
+        "deleted": false
+      },
+      "58939a3188a94d1a28634212": {
+        "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634212",
+        "resolved": false,
+        "deleted": false
+      }
+    }
+  }
+}
+```
+
+## GET /merge/:merge\_id/target
+
+Get a merge session's target bundle.
+
+`:merge_id` - The ID referring to the specific merge session.
+
+### Request
+
+```
+GET /merge/58939a3188a94d1a28634257/target
+```
+
+### Responses
+
+| Status | Description  |
+|:-------|:-------------|
+| `200` | **The request succeeded**. The response body contains the up-to-date target bundle. |
+| `404` | **Not found**. The specified merge session does not exist. |
+| `500` | **An unexpected error occurred**. That's all we know. |
+
+Note that the bundle returned in a successful response **may be partially complete**. This depends entirely on the current state of the merge session.
+
+## GET /merge/:merge\_id/conflicts
+
+Get a merge session's outstanding merge conflicts.
+
+`:merge_id` - The ID referring to the specific merge session.
+
+### Request
+
+```
+GET /merge/58939a3188a94d1a28634257/conflicts
+```
+
+### Responses
+
+| Status | Description  |
+|:-------|:-------------|
+| `200` | **The request succeeded**. The response body contains a bundle of OperationOutcomes detailing the merge session's outstanding merge conflicts. If the merge is complete or no more conflicts exist, this may be an empty bundle.|
+| `404` | **Not found**. The specified merge session does not exist. |
+| `500` | **An unexpected error occurred**. That's all we know. |
+
+## GET /merge/:merge\_id/resolved
+
+Get a merge session's resolved merge conflicts.
+
+`:merge_id` - The ID referring to the specific merge session.
+
+### Request
+
+```
+GET /merge/58939a3188a94d1a28634257/resolved
+```
+
+### Responses
+
+| Status | Description  |
+|:-------|:-------------|
+| `200` | **The request succeeded**. The response body contains a bundle of OperationOutcomes detailing the merge session's resolved merge conflicts. If no merge conflicts were resolved yet, this may be an empty bundle. |
+| `404` | **Not found**. The specified merge session does not exist. |
+| `500` | **An unexpected error occurred**. That's all we know. |
 
 
