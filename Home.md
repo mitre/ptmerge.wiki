@@ -5,9 +5,9 @@ The **ptmerge** service allows users to merge two FHIR bundles containing patien
 Specifically, ptmerge offers the ability to:
 
 1. Initiate a new merge of two FHIR bundles
-2. Resolve merge conflicts between two bundles
+2. Resolve merge conflicts between those two bundles
 3. Abort a merge
-4. Get the status of a current merge in-progress
+4. Get information about a merge in-progress
 
 This project is currently in the early stages of development. For quick reference check out the links below:
 
