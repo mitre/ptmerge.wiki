@@ -2,7 +2,7 @@ The ptmerge service is exposed as a RESTful API. All communication with the ptme
 
 * [Start a New Merge](#post-merge)
 * [Resolve a Merge Conflict](#post-mergemerge_idresolveconflict_id)
-* [Abort a Merge](#post-mergemerge_idabort)
+* [Abort or Delete a Merge](#post-mergemerge_idabort)
 * [Get Info on All Merge Sessions](#get-merge)
 * [Get Info on a Specific Merge Session](#get-mergemerge_id)
 * [Get A Merge's Target Bundle](#get-mergemerge_idtarget)
@@ -51,7 +51,7 @@ If a merge succeeds immediately, ptmerge responds with the complete, merged bund
         "resourceType": "Patient",
         "id": "58939a3188a94d1a28634257",
         "name": [{
-          "family": ["Abbott"],
+          "family": "Abbott",
       	  "given": ["Clint"]
         }],
         "gender": "male",
@@ -73,24 +73,30 @@ If a merge has conflicts, ptmerge responds with a bundle of one or more Operatio
   "type": "transaction-response",
   "entry": [
     {
-      "resourceType" : "OperationOutcome",
-      "issue" : [{
-        "severity" : "information",
-        "code" : "informational",
-        "details" : {
-          "coding": [{
-            "system": "http://hl7.org/fhir/ValueSet/operation-outcome",
-            "code": "MSG_CREATED",
-            "display": "New resource created"
-          }],
-          "text": "Conflict with Encounter start time"
-        },
-        "location" : ["period.start"]
-      }]
+      "resource": {
+        "resourceType": "OperationOutcome",
+        "id": "58b5856c97bba9a4096d9916",
+        "issue": [
+          {
+            "severity": "information",
+            "code": "conflict",
+            "diagnostics": "Patient:58b5856b97bba9a40db1a52a",
+            "location": [
+              "maritalStatus.coding[0].display",
+              "maritalStatus.coding[0].code"
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": "201"
+      }
     }
   ]
 }
 ```
+
+The `diagnostics` field captures information about the target resource for each conflict in the target bundle. This field indicates the resource type of the target (e.g. `Patient`) and its ID (e.g. `58b5856b97bba9a40db1a52a`), separated by a colon.
 
 ## POST /merge/:merge\_id/resolve/:conflict\_id
 
@@ -199,36 +205,53 @@ If the request is valid, ptmerge responds with the JSON metadata for all known m
 
 ```json
 {
-  "timestamp": "2017-02-07T14:56:56.901890438-05:00",
+  "timestamp": "2017-02-28T09:31:57.280949164-05:00",
   "merges": [
     {
-      "id": "58939a3188a94d1a28634200",
-      "completed": false,
-      "target": "http://fhir.example.com/Bundle/58939a3188a94d1a28634222",
+      "id": "58b48f7497bba924465bc141",
+      "targetBundle": "http://localhost:3001/Bundle/58b48f7497bba924cd97de03",
       "conflicts": {
-        "58939a3188a94d1a28634277": {
-          "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634277",
-          "resolved": true,
-          "deleted": false
+        "58b48f7497bba924cd97de04": {
+          "operationOutcome": "http://localhost:3001/OperationOutcome/58b48f7497bba924cd97de04",
+          "targetResource": {
+            "id": "58b48f7497bba924465bc137",
+            "type": "Encounter"
+          },
+          "resolved": false
         },
-        "58939a3188a94d1a28634212": {
-          "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634212",
-          "resolved": false,
-          "deleted": false
-        },
-      }
+        "58b48f7497bba924cd97de05": {
+          "operationOutcome": "http://localhost:3001/OperationOutcome/58b48f7497bba924cd97de05",
+          "targetResource": {
+            "id": "58b48f7497bba924465bc13b",
+            "type": "Patient"
+          },
+          "resolved": false
+        }
+      },
+      "completed": false
     },
     {
-      "id": "58939a3188a94d1a28634258",
-      "completed": true,
-      "target": "http://fhir.example.com/Bundle/58939a3188a94d1a28634299",
+      "id": "58b5820d97bba9a40db1a51e",
+      "targetBundle": "http://localhost:3001/Bundle/58b5820d97bba9a4096d9911",
       "conflicts": {
-        "58939a3188a94d1a28634244": {
-          "url": "",
-          "resolved": true,
-          "deleted": true
+        "58b5820d97bba9a4096d9912": {
+          "operationOutcome": "http://localhost:3001/OperationOutcome/58b5820d97bba9a4096d9912",
+          "targetResource": {
+            "id": "58b5820d97bba9a40db1a513",
+            "type": "Patient"
+          },
+          "resolved": false
+        },
+        "58b5820d97bba9a4096d9913": {
+          "operationOutcome": "http://localhost:3001/OperationOutcome/58b5820d97bba9a4096d9913",
+          "targetResource": {
+            "id": "58b5820d97bba9a40db1a517",
+            "type": "Encounter"
+          },
+          "resolved": true
         }
-      }
+      },
+      "completed": false
     }
   ]
 }
@@ -236,9 +259,9 @@ If the request is valid, ptmerge responds with the JSON metadata for all known m
 
 In this example there are 2 known merge sessions:
 
-1. The first is an in-progress merge session with 2 conflicts, one resolved and one outstanding.
+1. The first is an in-progress merge session with 2 conflicts, both outstanding.
 
-2. The second is a completed merge session that had one conflict. Note that since this second merge is complete, it's conflict OperationOutcome was deleted. The URL pointing to that OperationOutcome is appropriately empty, since that resource no longer exists.
+2. The second is a merge session with 2 conflicts, one resolved.
 
 ## GET /merge/:merge\_id
 
@@ -266,23 +289,29 @@ If the request is valid, ptmerge responds with the JSON metadata for the merge s
 
 ```json
 {
-  "timestamp": "2017-02-07T14:56:56.901890438-05:00",
+  "timestamp": "2017-02-28T10:27:50.531954239-05:00",
   "merge": {
-    "id": "58939a3188a94d1a28634200",
-    "completed": false,
-    "target": "http://fhir.example.com/Bundle/58939a3188a94d1a28634222",
+    "id": "58b5856c97bba9a40db1a52f",
+    "targetBundle": "http://localhost:3001/Bundle/58b5856b97bba9a4096d9914",
     "conflicts": {
-      "58939a3188a94d1a28634277": {
-        "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634277",
-        "resolved": true,
-        "deleted": false
+      "58b5856c97bba9a4096d9915": {
+        "operationOutcome": "http://localhost:3001/OperationOutcome/58b5856c97bba9a4096d9915",
+        "targetResource": {
+          "id": "58b5856b97bba9a40db1a526",
+          "type": "Encounter"
+        },
+        "resolved": true
       },
-      "58939a3188a94d1a28634212": {
-        "url": "http://fhir.example.com/OperationOutcome/58939a3188a94d1a28634212",
-        "resolved": false,
-        "deleted": false
+      "58b5856c97bba9a4096d9916": {
+        "operationOutcome": "http://localhost:3001/OperationOutcome/58b5856c97bba9a4096d9916",
+        "targetResource": {
+          "id": "58b5856b97bba9a40db1a52a",
+          "type": "Patient"
+        },
+        "resolved": true
       }
-    }
+    },
+    "completed": false
   }
 }
 ```
