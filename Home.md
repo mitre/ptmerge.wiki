@@ -9,6 +9,6 @@ Specifically, ptmerge offers the ability to:
 3. Abort a merge
 4. Get information about a merge in-progress
 
-This project is currently in the early stages of development. For quick reference check out the links below:
+For quick reference check out the links below:
 
 #### [API Reference](https://github.com/mitre/ptmerge/wiki/API-Reference)
