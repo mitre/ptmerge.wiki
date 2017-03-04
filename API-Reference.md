@@ -26,7 +26,9 @@ There are 2 simple ways to construct a path to source bundles:
 
 And one way that offers more control over the content in the source bundle:
 
-`GET [base]/Patient?_id=:id&_include=<paths_to_include>&_revinclude=<paths_to_include>`
+```
+GET [base]/Patient?_id=:id&_include=<paths_to_include>&_revinclude=<paths_to_include>
+```
 
 Where the paths to `_include` and `_revinclude` for a given resource are described in the FHIR server's [CapabilityStatement](https://github.com/synthetichealth/gofhir/blob/stu3_jan2017/conformance/capability_statement.json). In practice, `$everything` is actually the union of `_include=*&_revinclude=*`
 
