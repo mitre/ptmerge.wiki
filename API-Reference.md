@@ -18,6 +18,18 @@ Initiates a new merge session. Fully qualified URLs to two FHIR bundles must be 
 * `source1` - The fully qualified URL referencing source bundle 1.
 * `source2` - The fully qualified URL referencing source bundle 2.
 
+There are 2 simple ways to construct a path to source bundles:
+
+`GET [base]/Bundle/:id`
+
+`GET [base]/Patient/:id/$everything`
+
+And one way that offers more control over the content in the source bundle:
+
+`GET [base]/Patient?_id=:id&_include=<paths_to_include>&_revinclude=<paths_to_include>`
+
+Where the paths to `_include` and `_revinclude` for a given resource are described in the FHIR server's [CapabilityStatement](https://github.com/synthetichealth/gofhir/blob/stu3_jan2017/conformance/capability_statement.json). In practice, `$everything` is actually the union of `_include=*&_revinclude=*`
+
 During the merge the two source bundles **will not, and should not be modified in any way**. 
 
 ### Request
