@@ -11,7 +11,7 @@ The ptmerge service is exposed as a RESTful API. All communication with the ptme
 
 ***
 
-## POST /merge
+## `POST /merge`
 
 Initiates a new merge session. Fully qualified URLs to two FHIR bundles must be provided as query parameters:
 
@@ -112,7 +112,7 @@ If a merge has conflicts, ptmerge responds with a bundle of one or more Operatio
 
 The `diagnostics` field captures information about the target resource for each conflict in the target bundle. This field indicates the resource type of the target (e.g. `Patient`) and its ID (e.g. `58b5856b97bba9a40db1a52a`), separated by a colon.
 
-## POST /merge/:merge\_id/resolve/:conflict\_id
+## `POST /merge/:merge_id/resolve/:conflict_id`
 
 Attempts to resolve a merge conflict. The request body _must_ contain the complete resource that resolves the conflict. To avoid ambiguity a valid request **always resolves the merge conflict.**
 
@@ -167,7 +167,7 @@ There are two possible outcomes in this scenario:
 2. **The conflict was resolved, but additional conflicts still exist**. The response body contains the current set of unresolved merge conflicts, as a bundle of OperationOutcomes.
 
 
-## POST /merge/:merge\_id/abort
+## `POST /merge/:merge_id/abort`
 
 Terminates an in-progress merge session. **This operation cannot be undone**.
 
@@ -194,7 +194,7 @@ The POST body should be empty. Any content in the body will be ignored.
 | `404` | **Not found**. The specified merge session does not exist. |
 | `500` | **An unexpected error occurred**. That's all we know. The current state of the merge session is unknown. |
 
-## GET /merge
+## `GET /merge`
 
 Get the metadata for all merge sessions that ptmerge has processed.
 
@@ -277,7 +277,7 @@ In this example there are 2 known merge sessions:
 
 2. The second is a merge session with 2 conflicts, one resolved.
 
-## GET /merge/:merge\_id
+## `GET /merge/:merge_id`
 
 Get the metadata for a specific merge session.
 
@@ -330,7 +330,7 @@ If the request is valid, ptmerge responds with the JSON metadata for the merge s
 }
 ```
 
-## GET /merge/:merge\_id/target
+## `GET /merge/:merge_id/target`
 
 Get a merge session's target bundle.
 
@@ -352,7 +352,7 @@ GET /merge/58939a3188a94d1a28634257/target
 
 Note that the bundle returned in a successful response **may be partially complete**. This depends entirely on the current state of the merge session.
 
-## GET /merge/:merge\_id/conflicts
+## `GET /merge/:merge_id/conflicts`
 
 Get a merge session's outstanding merge conflicts.
 
@@ -372,7 +372,7 @@ GET /merge/58939a3188a94d1a28634257/conflicts
 | `404` | **Not found**. The specified merge session does not exist. |
 | `500` | **An unexpected error occurred**. That's all we know. |
 
-## GET /merge/:merge\_id/resolved
+## `GET /merge/:merge_id/resolved`
 
 Get a merge session's resolved merge conflicts.
 
