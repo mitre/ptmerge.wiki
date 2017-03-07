@@ -6,8 +6,11 @@ The ptmerge service is exposed as a RESTful API. All communication with the ptme
 * [Get Info on All Merge Sessions](#get-merge)
 * [Get Info on a Specific Merge Session](#get-mergemerge_id)
 * [Get A Merge's Target Bundle](#get-mergemerge_idtarget)
+* [Update a Resource in the Target Bundle](#post-mergemerge_idtargetresourcesresource_id)
+* [Delete a Resource in the Target Bundle](#delete-mergemerge_idtargetresourcesresource_id)
 * [Get A Merge's Outstanding Conflicts](#get-mergemerge_idconflicts)
 * [Get A Merge's Resolved Conflicts](#get-mergemerge_idresolved)
+* [Delete a Conflict](#delete-mergemerge_idconflictsconflict_id)
 
 ***
 
@@ -129,7 +132,7 @@ POST /merge/58939a3188a94d1a28634257/resolve/58939a3188a94d1a28634110
 The POST body must contain the resource that resolves the conflict, in FHIR JSON format. For example:
 
 ```json
-"resource": {
+{
   "resourceType": "Encounter",
   "id": "58939a3188a94d1a28634257",
   "status": "finished",
@@ -352,6 +355,96 @@ GET /merge/58939a3188a94d1a28634257/target
 
 Note that the bundle returned in a successful response **may be partially complete**. This depends entirely on the current state of the merge session.
 
+## `POST /merge/:merge_id/target/resources/:resource_id`
+
+Updates a resource in the target bundle. This endpoint is for updating resources that have **no conflicts**. To update a resource with conflicts, see [Resolve Conflict](#post-mergemerge_idresolveconflict_id).
+
+`:merge_id` - The ID referring to the specific merge session.
+`:resource_id` - The ID of the resource in the target bundle to update.
+
+### Request
+
+```
+POST /merge/58939a3188a94d1a28634257/target/resources/58941a3188a95d1a2863425b
+```
+The request body must contain an updated resource of the same type. For example:
+
+```json
+{
+  "resourceType": "Encounter",
+  "id": "58939a3188a94d1a28634257",
+  "status": "finished",
+  "type": [{
+    "coding": [{
+      "system": "http://www.ama-assn.org/go/cpt",
+      "code": "99201"
+    }],
+    "text": "Office Visit"
+  }],
+  "patient": {
+    "reference": "5a909a318da94d1h28i34236"
+  },
+  "period": {
+    "start": "2012-09-20T08:00:00-05:00"
+  }
+}
+```
+
+### Responses
+
+| Status | Description  |
+|:-------|:-------------|
+| `200` | **The request succeeded**. The response body contains the up-to-date target resource. |
+| `400` | **Bad request**. The target resource does not exist, or the request body was unreadable. |
+| `404` | **Not found**. The specified merge session does not exist. |
+| `500` | **An unexpected error occurred**. That's all we know. |
+
+The response body contains the updated resource, for example:
+
+```json
+{
+  "resourceType": "Encounter",
+  "id": "58939a3188a94d1a28634257",
+  "status": "finished",
+  "type": [{
+    "coding": [{
+      "system": "http://www.ama-assn.org/go/cpt",
+      "code": "99201"
+    }],
+    "text": "Office Visit"
+  }],
+  "patient": {
+    "reference": "5a909a318da94d1h28i34236"
+  },
+  "period": {
+    "start": "2012-09-20T08:00:00-05:00"
+  }
+}
+```
+
+## `DELETE /merge/:merge_id/target/resources/:resource_id`
+
+Deletes a resource in the target bundle. This endpoint is for deleting resources that have **no conflicts**. To delete a conflict, see [Delete Conflict](#delete-mergemerge_idconflictsconflict_id). This operation cannot be undone.
+
+`:merge_id` - The ID referring to the specific merge session.
+`:resource_id` - The ID of the resource in the target bundle to update.
+
+### Request
+
+```
+DELETE /merge/58939a3188a94d1a28634257/target/resources/58939a3188a94d1a28634258
+```
+
+The request body should be empty, and any content in the body will be ignored.
+
+### Responses
+
+| Status | Description  |
+|:-------|:-------------|
+| `204` | **No content, the request succeeded**. The target resource was deleted successfully. |
+| `404` | **Not found**. The specified merge session does not exist. |
+| `500` | **An unexpected error occurred**. The target resource does not exist, or another unknown error occurred. That's all we know. |
+
 ## `GET /merge/:merge_id/conflicts`
 
 Get a merge session's outstanding merge conflicts.
@@ -392,4 +485,25 @@ GET /merge/58939a3188a94d1a28634257/resolved
 | `404` | **Not found**. The specified merge session does not exist. |
 | `500` | **An unexpected error occurred**. That's all we know. |
 
+## `DELETE /merge/:merge_id/conflicts/:conflict_id`
 
+Deletes a merge conflict and its related resources. This operation cannot be undone.
+
+`:merge_id` - The ID referring to the specific merge session.
+`:conflict_id` - The ID of the conflict to delete (matches the ID of an OperationOutcome).
+
+### Request
+
+```
+DELETE /merge/58939a3188a94d1a28634257/conflicts/58939a3188a94d1a28634258
+```
+
+The request body should be empty, and any content in the body will be ignored.
+
+### Responses
+
+| Status | Description  |
+|:-------|:-------------|
+| `204` | **No content, the request succeeded**. The conflict and its related resources were deleted successfully. |
+| `404` | **Not found**. The specified merge session does not exist. |
+| `500` | **An unexpected error occurred**. The target resource does not exist, or another unknown error occurred. That's all we know. |
