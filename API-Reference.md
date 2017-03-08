@@ -226,6 +226,8 @@ If the request is valid, ptmerge responds with the JSON metadata for all known m
   "merges": [
     {
       "id": "58b48f7497bba924465bc141",
+      "source1": "http://localhost:3001/Bundle/58b4890a97bba924cd97ddfe",
+      "source2": "http://localhost:3001/Bundle/58b4893397bba924cd97ddff",
       "targetBundle": "http://localhost:3001/Bundle/58b48f7497bba924cd97de03",
       "conflicts": {
         "58b48f7497bba924cd97de04": {
@@ -245,10 +247,13 @@ If the request is valid, ptmerge responds with the JSON metadata for all known m
           "resolved": false
         }
       },
-      "completed": false
+      "completed": false,
+      "start": "2017-03-08T12:34:02.551-05:00"
     },
     {
       "id": "58b5820d97bba9a40db1a51e",
+      "source1": "http://localhost:3001/Bundle/58b4890a97bba924cd97ddfe",
+      "source2": "http://localhost:3001/Bundle/58b4893397bba924cd97ddff",
       "targetBundle": "http://localhost:3001/Bundle/58b5820d97bba9a4096d9911",
       "conflicts": {
         "58b5820d97bba9a4096d9912": {
@@ -268,7 +273,8 @@ If the request is valid, ptmerge responds with the JSON metadata for all known m
           "resolved": true
         }
       },
-      "completed": false
+      "completed": false,
+      "start": "2017-03-08T12:34:02.551-05:00"
     }
   ]
 }
@@ -309,6 +315,8 @@ If the request is valid, ptmerge responds with the JSON metadata for the merge s
   "timestamp": "2017-02-28T10:27:50.531954239-05:00",
   "merge": {
     "id": "58b5856c97bba9a40db1a52f",
+    "source1": "http://localhost:3001/Bundle/58b4890a97bba924cd97ddfe",
+    "source2": "http://localhost:3001/Bundle/58b4893397bba924cd97ddff",
     "targetBundle": "http://localhost:3001/Bundle/58b5856b97bba9a4096d9914",
     "conflicts": {
       "58b5856c97bba9a4096d9915": {
@@ -328,7 +336,8 @@ If the request is valid, ptmerge responds with the JSON metadata for the merge s
         "resolved": true
       }
     },
-    "completed": false
+    "completed": false,
+    "start": "2017-03-08T12:34:02.551-05:00"
   }
 }
 ```
